@@ -5,7 +5,7 @@ on:
     branches: [ master ]
   workflow_dispatch:
   schedule:
-    - cron: '0 */8 * * *'
+    - cron: '0 */4 * * *'   # 当前是每8小时跑一次（UTC时间，即北京时间 0/8/16 点）
 
 permissions:
   contents: write
@@ -30,7 +30,7 @@ jobs:
           dotnet-version: 7.0
 
       - name: Set globalization invariant mode
-        run: echo "DOTNET_SYSTEM_GLOBALIZATION_INVANT=1" >> $GITHUB_ENV
+        run: echo "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1" >> $GITHUB_ENV
 
       - name: Install dependencies
         run: dotnet restore

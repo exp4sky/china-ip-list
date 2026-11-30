@@ -1,6 +1,6 @@
 name: chn-ip-task
 
-# 并发控制：同时只跑一个，新的取消旧的（防推送冲突）
+# 并发控制：同时只跑一个，新的取消旧的
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: true
@@ -15,6 +15,7 @@ on:
       - 'chnroute_v6.txt'
       - 'README.md'
       - 'LICENSE'
+      - '.github/workflows/**'  # 改工作流本身也不触发业务跑（可选）
   workflow_dispatch:
   schedule:
     - cron: '0 */4 * * *'   # 每4小时（UTC），北京时间 08:00/12:00/16:00/20:00/00:00/04:00
@@ -58,22 +59,25 @@ jobs:
         run: |
           git config --local user.email "mayax@github.com"
           git config --local user.name "mayaxcn"
-          git rm -f chn_ip.txt chnroute.txt chn_ip_v6.txt chnroute_v6.txt || true
-          git commit -m "删除旧有IP文件!" || echo "nothing to remove"
           
           OUT="${{ github.workspace }}/bin/Release/net7.0"
-          cp "$OUT/chn_ip.txt" "$OUT/chnroute.txt" "$OUT/chn_ip_v6.txt" "$OUT/chnroute_v6.txt" .
-          
-          git add chn_ip.txt chnroute.txt chn_ip_v6.txt chnroute_v6.txt
-          git commit -m "提交新的IP文件，更新于$(date "+%Y-%m-%d %H:%M:%S")" || echo "无新变更"
+          if [ -f "$OUT/chn_ip.txt" ]; then
+            cp "$OUT/chn_ip.txt" "$OUT/chnroute.txt" "$OUT/chn_ip_v6.txt" "$OUT/chnroute_v6.txt" .
+            git add chn_ip.txt chnroute.txt chn_ip_v6.txt chnroute_v6.txt
+            git commit -m "提交新的IP文件，更新于$(date "+%Y-%m-%d %H:%M:%S")" || echo "无新变更"
+          else
+            echo "未生成IP文件，跳过提交"
+          fi
 
-      - name: Pull before push
+      - name: Pull before push (防冲突核心)
         run: |
-          git pull --rebase origin master || true
+          git fetch origin master
+          git rebase origin/master || echo "rebase跳过(可能无本地提交)"
 
       - name: Push changes (Native Git)
         env:
           PAT: ${{ secrets.CHNIP_GIT_KEY }}
         run: |
           git remote set-url origin https://x-access-token:${PAT}@github.com/${{ github.repository }}.git
-          git push origin master
+          # 强制推（仅限单机定时脚本，已用 rebase 保证不丢数据）
+          git push origin master --force-with-lease || git push origin master

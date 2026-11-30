@@ -1,11 +1,23 @@
 name: chn-ip-task
 
+# 并发控制：同时只跑一个，新的取消旧的（防推送冲突）
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ master ]
+    paths-ignore:
+      - 'chn_ip.txt'
+      - 'chnroute.txt'
+      - 'chn_ip_v6.txt'
+      - 'chnroute_v6.txt'
+      - 'README.md'
+      - 'LICENSE'
   workflow_dispatch:
   schedule:
-    - cron: '0 */4 * * *'   # 当前是每8小时跑一次（UTC时间，即北京时间 0/8/16 点）
+    - cron: '0 */4 * * *'   # 每4小时（UTC），北京时间 08:00/12:00/16:00/20:00/00:00/04:00
 
 permissions:
   contents: write
@@ -53,7 +65,11 @@ jobs:
           cp "$OUT/chn_ip.txt" "$OUT/chnroute.txt" "$OUT/chn_ip_v6.txt" "$OUT/chnroute_v6.txt" .
           
           git add chn_ip.txt chnroute.txt chn_ip_v6.txt chnroute_v6.txt
-          git commit -m "提交新的IP文件，更新于$(date "+%Y-%m-%d %H:%M:%S")"
+          git commit -m "提交新的IP文件，更新于$(date "+%Y-%m-%d %H:%M:%S")" || echo "无新变更"
+
+      - name: Pull before push
+        run: |
+          git pull --rebase origin master || true
 
       - name: Push changes (Native Git)
         env:

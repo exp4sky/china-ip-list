@@ -85,6 +85,7 @@
 2001:df7:6600:: 2001:df7:6600:ffff:ffff:ffff:ffff:ffff
 2001:df7:d940:: 2001:df7:d940:ffff:ffff:ffff:ffff:ffff
 2001:df7:e580:: 2001:df7:e580:ffff:ffff:ffff:ffff:ffff
+2001:df7:fd40:: 2001:df7:fd40:ffff:ffff:ffff:ffff:ffff
 2001:e08:: 2001:e08:ffff:ffff:ffff:ffff:ffff:ffff
 2001:e18:: 2001:e18:ffff:ffff:ffff:ffff:ffff:ffff
 2001:e80:: 2001:e80:ffff:ffff:ffff:ffff:ffff:ffff
